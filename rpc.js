@@ -1,10 +1,10 @@
-const RPC = require("discord-rpc");
+import { Client } from "@xhayper/discord-rpc";
 
 const psList = (...args) => import("ps-list").then(m => m.default(...args));
 
 const clientId = "1485800025203408939";
 
-const rpc = new RPC.Client({ transport: "ipc" });
+const rpc = new Client({ clientId });
 
 let startTimestamp = null;
 let rpcActive = false;
@@ -18,44 +18,39 @@ async function checkGame() {
 
     if (gameRunning) {
         if (!rpcActive) {
-            startTimestamp = new Date();
+            startTimestamp = Date.now();
             rpcActive = true;
             console.log("Game detected");
         }
 
-        let state = "In Game";
-        let details = "Playing Minecraft Console Edition";
-
-        rpc.setActivity({
-            details: details,
-            state: state,
-            startTimestamp: startTimestamp,
+        rpc.user?.setActivity({
+            details: "Playing Minecraft Console Edition",
+            state: "In Game",
+            startTimestamp,
             largeImageKey: "minecraft",
             largeImageText: "Legacy Console Edition",
             buttons: [
                 {
-                    label: "GitHub Repo",
+                    label: "GitHub",
                     url: "https://github.com/smartcmd/MinecraftConsoles"
                 }
-            ],
-            instance: false,
+            ]
         });
 
     } else {
-        if (rpcActive) {
-            console.log("Game closed");
-        }
+        if (rpcActive) console.log("Game closed");
 
+        rpc.user?.clearActivity();
         rpcActive = false;
         startTimestamp = null;
-        rpc.clearActivity();
     }
 }
 
-rpc.on("ready", () => {
+async function start() {
+    await rpc.login();
     console.log("RPC connected");
 
     setInterval(checkGame, 5000);
-});
+}
 
-rpc.login({ clientId }).catch(console.error);
+start();
